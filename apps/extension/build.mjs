@@ -57,6 +57,11 @@ if (
   throw Error('The wQTC program is its own program, distinct from the vault program and the mint');
 const mainnet = networkName === 'mainnet';
 const withMainnet = mainnet || switchable;
+// A closed build (the service behind the wallet is switched off) reads and sends QTC through the public
+// node alone, as a plain QTC wallet. It is a fixed mainnet build: the development network keeps its own
+// service.
+const closed = process.env.QLYPHS_EXTENSION_CLOSED === '1';
+if (closed && !mainnet) throw Error('QLYPHS_EXTENSION_CLOSED=1 needs QLYPHS_EXTENSION_NETWORK=mainnet');
 // A switchable build may replace the local development network with a public test network. It keeps
 // the development profile, so it never signs for the mainnet genesis, and it has no defaults: all
 // four endpoints are named, reached over public HTTPS, and none is a mainnet service or dapp.
@@ -384,6 +389,7 @@ for (const target of ['chrome', 'firefox']) {
       QLYPHS_CUSTOM_ENDPOINTS: JSON.stringify(customEndpoints),
       QLYPHS_SOLANA_VAULT: JSON.stringify(solanaVault),
       QLYPHS_SOLANA_WQTC: JSON.stringify(wqtc),
+      QLYPHS_CLOSED: JSON.stringify(closed),
     },
     logLevel: 'info',
   };

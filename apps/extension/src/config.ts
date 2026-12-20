@@ -33,6 +33,7 @@ declare const QLYPHS_NETWORKS: Readonly<Record<NetworkName, NetworkEndpoints>> |
 declare const QLYPHS_CUSTOM_ENDPOINTS: boolean | undefined;
 declare const QLYPHS_SOLANA_VAULT: boolean | undefined;
 declare const QLYPHS_PUBLIC_TESTNET: boolean | undefined;
+declare const QLYPHS_CLOSED: boolean | undefined;
 
 const NETWORKS = typeof QLYPHS_NETWORKS === 'undefined' ? null : QLYPHS_NETWORKS;
 /** Both networks are compiled in: the user can switch between them in Settings. */
@@ -82,6 +83,9 @@ export const ALL_DAPPS: readonly string[] = SWITCHABLE
   : DAPPS;
 
 export const VERSION = QLYPHS_VERSION;
+/** Qlyphs is closed: no service answers any more. The wallet reads and sends QTC through the public
+ * node alone (closed.ts), as a plain QTC wallet. */
+export const CLOSED = typeof QLYPHS_CLOSED === 'boolean' && QLYPHS_CLOSED;
 /** Solana vault signing (packages/provider/src/solana-vault.ts): compiled on only in the fixed
  * development build. Mainnet, switchable and testnet builds, and anything without the define, have
  * no such methods. */

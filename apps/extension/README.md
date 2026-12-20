@@ -2,7 +2,7 @@
 
 Non-custodial browser extension (Chrome MV3, Firefox) for Quantus: it holds ML-DSA-87 keys, sends QTC and
 signs Qlyphs operations (Quarks, fair-mint tokens, bilateral token sales) for the Qlyphs app. Version
-**0.10.1**. A Qlyphs product, not an official Quantus wallet. QLYP-v1 assets are an indexed token overlay,
+**0.10.2**. A Qlyphs product, not an official Quantus wallet. QLYP-v1 assets are an indexed token overlay,
 not runtime-native `pallet_assets` balances; the bilateral market is not an AMM or open-taker order book.
 
 Mainnet builds require reviewed network pins. Purchases, token creation, inscriptions, lot mints and
@@ -94,6 +94,21 @@ without progressive lots and without a fee schedule). The API, RPC and explorer 
 developer-configured trust sources recorded in `BUILD.json`; a website cannot change them.
 `python3 apps/extension/package.py` writes deterministic ZIPs to `dist/packages/`. Packaging and store
 gates: [DISTRIBUTION.md](../../docs/extension/DISTRIBUTION.md).
+
+## Closed build
+
+When the service behind the wallet is switched off, a fixed mainnet build can be closed:
+
+```sh
+QLYPHS_EXTENSION_NETWORK=mainnet QLYPHS_EXTENSION_PINS="$PWD/deploy/mainnet/pins.json" \
+QLYPHS_EXTENSION_CLOSED=1 \
+  pnpm --filter @qotc/wallet-extension build
+```
+
+A closed build reads balances and prepares, signs and sends QTC transfers through the public Quantus node
+alone (`src/closed.ts`): the network, runtime and checkpoint checks are the same, and the fee is quoted by the
+node. Every other operation is refused with a named reason, and the token and collectible lists and Explore are
+hidden, so the wallet is a plain QTC wallet. Closed builds exist for mainnet only.
 
 ## Switching between mainnet and development
 

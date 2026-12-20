@@ -6,6 +6,7 @@ import {
   SEND_FUNDS_ERROR,
   SEND_LOCKED_ERROR,
 } from './send-balance.ts';
+import { CLOSED_ERROR } from './closed-copy.ts';
 import { LOTS_CLOSED } from '../../../packages/native/src/protocol.ts';
 import { LOTS_CLOSED_TEXT } from './lot-closure-copy.ts';
 import {
@@ -101,6 +102,7 @@ const safe = new Set([
   ...ENDPOINT_ERRORS,
   ...SOLANA_VAULT_ERRORS,
 
+  CLOSED_ERROR,
   'Wallet reset in progress. Try again.',
   'Reset requires a locked wallet and explicit confirmation',
   VAULT_PASSWORD_ERROR,

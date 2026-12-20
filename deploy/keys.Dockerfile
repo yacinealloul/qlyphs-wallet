@@ -9,6 +9,8 @@ COPY . .
 # refuses it unless it matches the pins and the mainnet protocol rules.
 ENV QLYPHS_KEYS_PROFILE=production QLYPHS_KEYS_PINS=/workspace/deploy/mainnet/pins.json \
     NATIVE_PQ_POLICY_FILE=/workspace/deploy/mainnet/witness-policy.json
+# Qlyphs no longer runs a service: this release reads and sends QTC through the public node alone.
+ENV QLYPHS_KEYS_CLOSED=1
 RUN pnpm install --frozen-lockfile && cd apps/keys && node build.mjs
 
 # The served files alone, to rebuild and compare a release (apps/keys/README.md, Verify a release):

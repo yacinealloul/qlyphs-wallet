@@ -2,7 +2,10 @@ import { checkPayerBalance, checkQlyphsFee, FEES_UNVERIFIED_ERROR, nativeOutlay,
 import type { FeeQuote } from './fees.ts';
 import type { NativeBalance } from './send-balance.ts';
 import { checkInscribe, checkQlyphCommand, checkSymbol, parseInscription, QLYPH_READ_ERROR } from './qlyphs.ts';
-import { API, RPC, RPC_FALLBACK } from './config.ts';
+import { API, CLOSED, RPC, RPC_FALLBACK } from './config.ts';
+import { CLOSED_ERROR } from './closed-copy.ts';
+import { closedService } from './closed.ts';
+import { wasm } from './signer.ts';
 import { sameNetwork } from './pinned-network.ts';
 import { MAINNET } from '../../../packages/native/src/protocol.ts';
 import type { ProgressiveLot, Ticket } from '../../../packages/native/src/protocol.ts';
@@ -69,7 +72,13 @@ export async function getJSON<T>(url:string, body?:unknown, options:ReadOptions=
   requireThat(res.ok,`Service refused request (${res.status}); check network and permissions`);
   return JSON.parse(new TextDecoder().decode(bytes)) as T;
 }
-export const api=<T>(path:string,body?:unknown)=>getJSON<T>(API+path,body);
+/** Closed mode answers the few service routes it supports from the node (closed.ts). The sample
+ * signature only sizes a fee: it is the standard BIP39 test phrase, which never holds funds. */
+const SAMPLE_PHRASE='abandon '.repeat(23)+'art';
+let closedApi:ReturnType<typeof closedService>|undefined;
+const closed=()=>closedApi??=closedService((method,params)=>rpc(method,params),
+  async (call,context)=>(await wasm()).signCallFromMnemonic(SAMPLE_PHRASE,call,context,0,0,0));
+export const api=<T>(path:string,body?:unknown):Promise<T>=>CLOSED?closed()(path,body) as Promise<T>:getJSON<T>(API+path,body);
 /** How long reads stay on the fallback node once the main one could not be reached. */
 const FALLBACK_HOLD_MS=60_000;
 let rpcDownUntil=0;
@@ -103,7 +112,7 @@ const CLOCK_SKEW_MS=120_000;
  * else to them: every other read keeps going to the active endpoints meanwhile. */
 export async function network(pinned?:Manifest,via?:{api:string;rpc:string}):Promise<Status> {
   const read=<T>(method:string,params:unknown[]=[])=>rpc<T>(method,params,via?{node:via.rpc}:{});
-  const [s,genesis,chain,best,final]=await Promise.all([getJSON<Status>((via?.api??API)+'/api/status'),read<string>('chain_getBlockHash',[0]),
+  const [s,genesis,chain,best,final]=await Promise.all([(CLOSED?api<Status>('/api/status'):getJSON<Status>((via?.api??API)+'/api/status')),read<string>('chain_getBlockHash',[0]),
     read<string>('system_chain'),read<string>('chain_getBlockHash'),read<string>('chain_getFinalizedHead')]);
   fromHex(genesis,32);
   if(PROFILE.network==='mainnet')requireThat(genesis===PROFILE.genesis,WRONG_NETWORK_ERROR);
@@ -170,6 +179,7 @@ function curveRules(){const r=curveRulesFor(PROFILE.network);requireThat(r,CURVE
  * that names an asset or symbol the move concerns (migration-checks.ts checkMove). */
 export async function prepare(pinned:Manifest,owner:string,input:unknown,attested?:AttestedTerms,quote?:FeeQuote,tip='0',curve?:CurveReview,fromA?:FromACheck,moved?:MoveCheck):Promise<Review> {
   const s=await network(pinned), command=parseCommand(input), activation=curveRulesFor(PROFILE.network);
+  requireThat(!CLOSED||command.kind==='sendQtc',CLOSED_ERROR);
   requireThat(!isOfferCommand(command)||!offersOff(activation),OFFERS_OFF_ERROR);
   const curved=isCurveCommand(command);
   requireThat(!curved||curve,'Curve trades are reviewed from attested state');

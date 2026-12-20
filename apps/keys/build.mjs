@@ -32,6 +32,10 @@ const switchable = networkName === 'switchable';
 const mainnet = networkName === 'mainnet';
 const testnet = networkName === 'testnet';
 const withMainnet = mainnet || switchable;
+// A closed release (the service behind the wallet is switched off) reads and sends QTC through the public
+// node alone, as a plain QTC wallet; it is a fixed mainnet build, as in the extension.
+const closed = process.env.QLYPHS_KEYS_CLOSED === '1';
+if (closed && !mainnet) throw Error('QLYPHS_KEYS_CLOSED=1 needs QLYPHS_KEYS_NETWORK=mainnet');
 // Hosted services are reached over public HTTPS; a local development network over loopback HTTP.
 const publicEndpoints = withMainnet || testnet;
 // Trusted public pins are embedded at build time, never accepted from an API/dapp. The mainnet
@@ -128,7 +132,12 @@ const DEV_DEFAULTS = {
   dapps: ['http://127.0.0.1:4400', 'http://127.0.0.1:4401', 'http://127.0.0.1:4402', 'http://127.0.0.1:4403',
     'http://localhost:3001', 'http://127.0.0.1:3001', demoOrigin],
 };
-const defaults = withMainnet ? MAINNET_DEFAULTS : DEV_DEFAULTS;
+// A closed release has no node of its own to prefer: it reads the public Quantus node.
+const defaults = closed
+  ? { ...MAINNET_DEFAULTS, rpc: MAINNET_DEFAULTS.rpcFallback, rpcFallback: null }
+  : withMainnet
+    ? MAINNET_DEFAULTS
+    : DEV_DEFAULTS;
 const api = env('QLYPHS_KEYS_API', defaults.api);
 const rpc = env('QLYPHS_KEYS_RPC', defaults.rpc);
 // Empty QLYPHS_KEYS_RPC_FALLBACK turns the fallback off; a testnet build has none unless it names one.
@@ -255,7 +264,8 @@ if (publicEndpoints) {
   if (process.env.QLYPHS_KEYS_SKIP_CORS_CHECK === '1')
     console.warn(`WARNING: CORS check skipped; verify ${publicApi} and ${publicRpc} allow ${keysOrigin} before deploying`);
   else {
-    const checks = [corsProblem(publicApi, '/api/status'), corsProblem(publicRpc, '/')];
+    // A closed release never calls the API, which may be gone: only the node has to answer.
+    const checks = closed ? [corsProblem(publicRpc, '/')] : [corsProblem(publicApi, '/api/status'), corsProblem(publicRpc, '/')];
     if (rpcFallback) checks.push(corsProblem(rpcFallback, '/'));
     const problems = (await Promise.all(checks)).filter(Boolean);
     if (problems.length) {
@@ -310,6 +320,7 @@ const define = {
   QLYPHS_NETWORKS: JSON.stringify(networks),
   // A testnet release may adopt a new test chain after a reset (Settings never offers it on mainnet).
   QLYPHS_PUBLIC_TESTNET: JSON.stringify(testnet),
+  QLYPHS_CLOSED: JSON.stringify(closed),
   // What the dapp SDK reports until the wallet names its network (a switchable build starts on
   // mainnet; a testnet build runs the development network).
   QLYPHS_KEYS_NETWORK: JSON.stringify(withMainnet ? 'mainnet' : 'development'),

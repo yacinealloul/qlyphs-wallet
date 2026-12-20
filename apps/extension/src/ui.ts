@@ -16,7 +16,7 @@ import { mountSculptures } from './sculpture.ts';
 import { browser } from './browser.ts';
 import { explorerURL } from './explorer-link.ts';
 import { incomingBalance, spendableBalance } from './send-balance.ts';
-import { VERSION, EXPLORER, PLATFORM, TESTNET, PUBLIC_TESTNET, LOCAL_NETWORK, loadNetwork, reloadEndpoints, useNetwork } from './config.ts';
+import { VERSION, EXPLORER, PLATFORM, TESTNET, PUBLIC_TESTNET, LOCAL_NETWORK, CLOSED, loadNetwork, reloadEndpoints, useNetwork } from './config.ts';
 import { checkEndpoints, hostPatterns } from './endpoints.ts';
 import type { Endpoints } from './endpoints.ts';
 import { MAINNET_BUILD } from './profile.ts';
@@ -216,6 +216,11 @@ function paintNetwork() {
   applyNetworkCopy();
 }
 paintNetwork();
+// A closed build is a plain QTC wallet: no market, no token or collectible lists.
+if (CLOSED) {
+  $('tab-explore').hidden = true;
+  $('home-collectibles').closest('.home-tabs')!.setAttribute('hidden', '');
+}
 let passkeyAbort: AbortController | undefined;
 
 interface WalletAccount {

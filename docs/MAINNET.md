@@ -54,6 +54,12 @@ both witnesses, at any height. A mainnet build without it refuses purchases, pro
 token creation and inscriptions. Mint sessions run on mainnet with the same limits as on
 development builds, only in builds with the witness policy and the reviewed activation.
 
+Each witness key carries a validity window, and the policy expires with its first key (`validUntil`).
+The wallet compiles the policy in, so an expired policy stops every attested operation with
+`policy-expired` until a release ships the next one; nothing is sent. Keys are rotated with a new
+policy version before that date. Version 4 (wallet 0.10.2, Keys 0.1.22) holds new keys, valid until
+2027-06-10; its rules, pins and witness fingerprints are those of version 3.
+
 The [fee schedule](extension/PROTOCOL-FEES.md) and progressive-1000-v2 run on mainnet from block
 218,350: progressive tokens and their lot mints start there. Earlier wallet releases refuse every
 rate-derived operation (token creation, progressive token creation and inscriptions) on mainnet
@@ -76,7 +82,7 @@ selling and claiming one only from block 312,600 on, and from then refuses a leg
 a progressive lot that could land at or after it. Listed lot tokens close at block **312,900** (`C`):
 from there they cannot be minted, sent or listed, and each is replaced by a curve token handed out
 to its holders before it opens. Both heights and the accounts that run the move are pinned in the
-protocol source (`MAINNET_CURVE_V3`, `MAINNET_MIGRATION`) and bound to the witness policy (version 3)
+protocol source (`MAINNET_CURVE_V3`, `MAINNET_MIGRATION`) and bound to the witness policy
 by `rulesHash`; the wallet reads them from its build, never from a site or a service. Wallets
 built before this release refuse attested operations under the new policy. Details:
 [curve tokens](../apps/extension/README.md#curve-tokens).

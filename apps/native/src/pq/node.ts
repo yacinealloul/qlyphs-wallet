@@ -54,6 +54,10 @@ export function signingKey(keyFile: string, passphraseFile: string): KeyObject {
     passphrase.fill(0);
   }
 }
+/** How long a new witness key stays valid. Every wallet release compiles the policy that lists
+ * the keys, so the lifetime sets how often a wallet release is due just to keep attested
+ * operations running. */
+const KEY_LIFETIME_MS = 180 * 86_400_000;
 /** Development/admin provisioning only. Writes encrypted PKCS8, never logs a secret. */
 export function createKeyFiles(
   directory: string,
@@ -83,7 +87,7 @@ export function createKeyFiles(
       keyId: keyId(pk),
       publicKey: pk,
       notBefore: now - 60000,
-      notAfter: now + 30 * 86400000,
+      notAfter: now + KEY_LIFETIME_MS,
       revoked: false,
     },
     keyFile,
